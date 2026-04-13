@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QR Studio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0b0c10;
+      --surface: #13151c;
+      --border: #1e2230;
+      --accent: #00ffe0;
+      --accent2: #ff3cac;
+      --text: #e8ecf4;
+      --muted: #5a6070;
+      --radius: 16px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+      overflow-x: hidden;
+    }
+
+    /* Ambient background blobs */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -20%;
+      left: -10%;
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(0,255,224,0.07) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -20%;
+      right: -10%;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, rgba(255,60,172,0.07) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      animation: fadeUp 0.7s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+    }
+    .logo-badge {
+      display: inline-block;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 4px 14px;
+      border-radius: 999px;
+      margin-bottom: 1.2rem;
+      opacity: 0.85;
+    }
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2.4rem, 8vw, 3.8rem);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+    h1 span {
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .subtitle {
+      margin-top: 0.7rem;
+      color: var(--muted);
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+      box-shadow: 0 0 0 1px rgba(0,255,224,0.03), 0 20px 60px rgba(0,0,0,0.4);
+    }
+
+    /* Input group */
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    label {
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .input-wrap:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0,255,224,0.08);
+    }
+    .input-icon {
+      padding: 0 1rem;
+      color: var(--muted);
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+    input[type="text"] {
+      flex: 1;
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.9rem;
+      padding: 0.9rem 0;
+      min-width: 0;
+    }
+    input[type="text"]::placeholder {
+      color: var(--muted);
+    }
+
+    /* Generate button */
+    button#generateBtn {
+      width: 100%;
+      padding: 1rem;
+      background: linear-gradient(135deg, var(--accent) 0%, #00d4b8 100%);
+      color: #0b0c10;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.05em;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+    button#generateBtn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(0,255,224,0.25);
+    }
+    button#generateBtn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+    button#generateBtn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Spinner inside button */
+    .btn-inner { display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(0,0,0,0.3);
+      border-top-color: #0b0c10;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Error */
+    .error-msg {
+      font-size: 0.78rem;
+      color: var(--accent2);
+      text-align: center;
+      min-height: 1em;
+      letter-spacing: 0.03em;
+    }
+
+    /* QR Result */
+    .qr-result {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+      animation: fadeUp 0.5s ease both;
+    }
+    .qr-result.visible { display: flex; }
+
+    .qr-frame {
+      background: #fff;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 0 0 1px rgba(0,255,224,0.15), 0 0 40px rgba(0,255,224,0.1);
+      position: relative;
+    }
+    .qr-frame img {
+      display: block;
+      width: 220px;
+      height: 220px;
+      image-rendering: pixelated;
+    }
+
+    /* Corner accents */
+    .corner {
+      position: absolute;
+      width: 18px; height: 18px;
+      border-color: var(--accent);
+      border-style: solid;
+    }
+    .corner.tl { top: -1px; left: -1px;  border-width: 3px 0 0 3px; border-radius: 4px 0 0 0; }
+    .corner.tr { top: -1px; right: -1px; border-width: 3px 3px 0 0; border-radius: 0 4px 0 0; }
+    .corner.bl { bottom: -1px; left: -1px;  border-width: 0 0 3px 3px; border-radius: 0 0 0 4px; }
+    .corner.br { bottom: -1px; right: -1px; border-width: 0 3px 3px 0; border-radius: 0 0 4px 0; }
+
+    .qr-meta {
+      text-align: center;
+    }
+    .qr-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.3rem;
+    }
+    .qr-url {
+      font-size: 0.8rem;
+      color: var(--accent);
+      word-break: break-all;
+      max-width: 300px;
+    }
+
+    /* Download button */
+    a#downloadBtn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.7rem 1.6rem;
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: background 0.2s, color 0.2s;
+    }
+    a#downloadBtn:hover {
+      background: var(--accent);
+      color: #0b0c10;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="logo-badge">&#9632; QR Studio</div>
+    <h1>Generate<br/><span>QR Codes</span></h1>
+    <p class="subtitle">// paste any url or text below</p>
+  </header>
+
+  <div class="card">
+    <div class="input-group">
+      <label for="urlInput">Text or URL</label>
+      <div class="input-wrap">
+        <span class="input-icon">⬡</span>
+        <input type="text" id="urlInput" placeholder="https://example.com or any text…" autocomplete="off"/>
+      </div>
+    </div>
+
+    <p class="error-msg" id="errorMsg"></p>
+
+    <button id="generateBtn">
+      <span class="btn-inner">
+        <div class="spinner" id="spinner"></div>
+        <span id="btnText">Generate QR Code</span>
+      </span>
+    </button>
+  </div>
+
+  <div class="qr-result" id="qrResult">
+    <div class="qr-frame">
+      <div class="corner tl"></div>
+      <div class="corner tr"></div>
+      <div class="corner bl"></div>
+      <div class="corner br"></div>
+      <img id="qrImage" src="" alt="Generated QR Code"/>
+    </div>
+    <div class="qr-meta">
+      <div class="qr-label">encoded content</div>
+      <div class="qr-url" id="qrUrl"></div>
+    </div>
+    <a id="downloadBtn" href="#" download="qrcode.png">
+      ↓ &nbsp;Download PNG
+    </a>
+  </div>
+
+  <footer>powered by python · qrcode lib · flask backend</footer>
+</div>
+
+<script>
+  const BACKEND = 'http://localhost:5000/generate';
+
+  const input     = document.getElementById('urlInput');
+  const btn       = document.getElementById('generateBtn');
+  const spinner   = document.getElementById('spinner');
+  const btnText   = document.getElementById('btnText');
+  const errorMsg  = document.getElementById('errorMsg');
+  const qrResult  = document.getElementById('qrResult');
+  const qrImage   = document.getElementById('qrImage');
+  const qrUrl     = document.getElementById('qrUrl');
+  const dlBtn     = document.getElementById('downloadBtn');
+
+  function setLoading(on) {
+    btn.disabled = on;
+    spinner.style.display = on ? 'block' : 'none';
+    btnText.textContent = on ? 'Generating…' : 'Generate QR Code';
+  }
+
+  async function generate() {
+    const text = input.value.trim();
+    errorMsg.textContent = '';
+
+    if (!text) {
+      errorMsg.textContent = '⚠ Please enter a URL or some text first.';
+      input.focus();
+      return;
+    }
+
+    setLoading(true);
+    qrResult.classList.remove('visible');
+
+    try {
+      const res = await fetch(BACKEND, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || 'Server error');
+      }
+
+      const blob = await res.blob();
+      const url  = URL.createObjectURL(blob);
+
+      qrImage.src = url;
+      qrUrl.textContent = text.length > 60 ? text.slice(0, 57) + '…' : text;
+      dlBtn.href = url;
+      dlBtn.download = 'qrcode.png';
+      qrResult.classList.add('visible');
+
+    } catch (err) {
+      errorMsg.textContent = '✕ ' + (err.message.includes('Failed to fetch')
+        ? 'Cannot reach backend. Is app.py running on port 5000?'
+        : err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  btn.addEventListener('click', generate);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') generate(); });
+</script>
+</body>
+</html>
